@@ -1,0 +1,2206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MeetMind — Agentic Meeting Intelligence</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --brand: #4f46e5;
+      --brand-hover: #4338ca;
+      --soft: #f8fafc;
+      --card-bg: #ffffff;
+      --ok: #10b981;
+      --ok-bg: #ecfdf5;
+      --warn: #f59e0b;
+      --warn-bg: #fffbeb;
+      --err: #ef4444;
+      --err-bg: #fef2f2;
+      --badge-bg: #e0e7ff;
+      --badge-ink: #3730a3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      background: var(--soft);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #1e1b4b 0%, #3730a3 50%, #4f46e5 100%);
+      color: white;
+      padding: 24px max(24px, calc((100% - 1240px) / 2));
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 4px 20px rgba(30, 27, 75, 0.15);
+    }
+    header h1 { margin: 0 0 4px; font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+    header p { margin: 0; opacity: 0.88; font-size: 14px; }
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(8px);
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; display: inline-block; animation: pulse 2s infinite; }
+    @keyframes pulse { 0% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(1.15); } 100% { opacity: 1; transform: scale(1); } }
+
+    main { max-width: 1240px; margin: 24px auto; padding: 0 16px 48px; }
+    .grid { display: grid; grid-template-columns: 460px 1fr; gap: 24px; align-items: start; }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+      margin-bottom: 20px;
+    }
+    h2 { font-size: 17px; margin: 0 0 14px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
+    h3 { font-size: 14px; margin: 18px 0 8px; font-weight: 700; color: #334155; }
+    label { display: block; font-weight: 600; font-size: 12px; margin: 12px 0 5px; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; }
+    input, textarea, select, button { font: inherit; }
+    input, textarea {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 14px;
+      transition: border-color 0.15s;
+    }
+    input:focus, textarea:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+    textarea { min-height: 90px; resize: vertical; }
+
+    /* Tabs */
+    .tab-nav { display: flex; gap: 6px; background: #e2e8f0; padding: 4px; border-radius: 10px; margin-bottom: 16px; }
+    .tab-btn {
+      flex: 1;
+      background: transparent;
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--muted);
+      transition: all 0.15s;
+    }
+    .tab-btn.active { background: white; color: var(--brand); box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+
+    /* Buttons */
+    button {
+      border: 0;
+      border-radius: 9px;
+      padding: 10px 16px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    button.primary { background: var(--brand); color: #fff; }
+    button.primary:hover:not(:disabled) { background: var(--brand-hover); }
+    button.secondary { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+    button.secondary:hover:not(:disabled) { background: #e2e8f0; }
+    button.accent { background: #10b981; color: white; }
+    button.accent:hover:not(:disabled) { background: #059669; }
+    button.warn { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+    button.warn:hover:not(:disabled) { background: #fde68a; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+    /* Status Banner */
+    .status-bar {
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 13px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-left: 4px solid #94a3b8;
+    }
+    .status-bar.ok { background: var(--ok-bg); color: #065f46; border-left-color: var(--ok); }
+    .status-bar.error { background: var(--err-bg); color: #991b1b; border-left-color: var(--err); }
+    .status-bar.info { background: #eff6ff; color: #1e40af; border-left-color: #3b82f6; }
+
+    /* Metric Grid */
+    .metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+    .metric {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 10px;
+      text-align: center;
+    }
+    .metric strong { display: block; font-size: 24px; font-weight: 800; color: var(--brand); }
+    .metric span { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; }
+
+    /* Tags & Pills */
+    .pill {
+      display: inline-block;
+      background: var(--badge-bg);
+      color: var(--badge-ink);
+      border-radius: 99px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      margin: 3px 4px 3px 0;
+    }
+    .item { border-top: 1px solid var(--line); padding: 12px 0; font-size: 14px; }
+    .item:first-child { border-top: 0; }
+    .item strong { display: block; margin-bottom: 3px; font-weight: 600; color: #1e293b; }
+    .muted { color: var(--muted); font-size: 13px; }
+
+    /* Live Transcript Feed */
+    .live-feed {
+      max-height: 260px;
+      overflow-y: auto;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      background: #fafafa;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .feed-bubble {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+    .feed-speaker { font-weight: 700; color: var(--brand); margin-right: 6px; }
+    .feed-time { font-size: 11px; color: var(--muted); float: right; }
+    .transcript-text {
+      display: block;
+      width: 100%;
+      min-height: 48px;
+      margin-top: 6px;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font: inherit;
+      line-height: 1.45;
+      resize: vertical;
+    }
+
+    /* Participant Chips */
+    .participants-container { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .participant-chip {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 99px;
+      padding: 4px 10px;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .participant-chip.attended { background: var(--ok-bg); border-color: #a7f3d0; color: #065f46; font-weight: 600; }
+    .participant-suggestions { display: grid; gap: 5px; max-height: 220px; overflow-y: auto; margin: 6px 0 12px; }
+    .participant-suggestions:empty { display: none; }
+    .participant-suggestion {
+      display: flex;
+      width: 100%;
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 3px;
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: white;
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+    }
+    .participant-suggestion:hover,
+    .participant-suggestion:focus-visible { border-color: var(--brand); background: #f7f6ff; }
+    .participant-suggestion span { color: var(--muted); font-size: 12px; }
+    .participant-directory-tools {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 16px 0;
+    }
+    .participant-directory-tools input { flex: 1; }
+    .participant-directory { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+    .participant-directory-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: white;
+    }
+    .participant-avatar {
+      display: grid;
+      flex: 0 0 40px;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border-radius: 50%;
+      background: #e8edff;
+      color: var(--brand);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .participant-directory-details { display: flex; flex-direction: column; min-width: 0; gap: 3px; }
+    .participant-directory-details strong,
+    .participant-directory-details span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .participant-directory-details span,
+    .participant-directory-details small { color: var(--muted); font-size: 12px; }
+
+    /* Email Draft Cards */
+    .draft {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+      margin-top: 14px;
+      background: white;
+      transition: all 0.2s;
+    }
+    .draft.approved { border-color: #34d399; background: #f0fdf4; }
+    .draft-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .draft-badge { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+    .draft-badge.present { background: #dbeafe; color: #1e40af; }
+    .draft-badge.absent { background: #fef3c7; color: #92400e; }
+    .draft textarea { min-height: 100px; margin-top: 6px; font-family: inherit; }
+    .empty { color: var(--muted); text-align: center; padding: 40px 10px; font-size: 14px; }
+
+    @media (max-width: 960px) {
+      .grid { grid-template-columns: 1fr; }
+      .metric-grid { grid-template-columns: repeat(2, 1fr); }
+      .participant-directory-tools { align-items: stretch; flex-direction: column; }
+    }
+
+    :root {
+      --ink: #172033;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --brand: #4f46e5;
+      --brand-hover: #4338ca;
+      --soft: #f5f7fb;
+      --card-bg: #ffffff;
+      --ok: #059669;
+      --ok-bg: #ecfdf5;
+      --warn: #d97706;
+      --err: #dc2626;
+      --badge-bg: #eef2ff;
+      --badge-ink: #4338ca;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      min-width: 320px;
+      background:
+        radial-gradient(ellipse at 12% 0%, rgba(99, 102, 241, 0.08), transparent 34rem),
+        var(--soft);
+      color: var(--ink);
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      padding: 0;
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--ink);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+      backdrop-filter: blur(16px);
+    }
+    .header-inner {
+      max-width: 1480px;
+      min-height: 76px;
+      margin: 0 auto;
+      padding: 12px 28px;
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      flex: 0 0 auto;
+      color: inherit;
+      text-decoration: none;
+    }
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 13px;
+      color: white;
+      background: linear-gradient(145deg, #6366f1, #4338ca);
+      box-shadow: 0 7px 16px rgba(79, 70, 229, 0.24);
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -1px;
+    }
+    header h1 { margin: 0; color: #172033; font-size: 19px; letter-spacing: -0.5px; }
+    header p { margin: 1px 0 0; color: var(--muted); font-size: 12px; opacity: 1; }
+    .top-nav { display: flex; align-items: center; gap: 5px; margin-left: auto; }
+    .top-nav a {
+      padding: 8px 11px;
+      border-radius: 9px;
+      color: #475569;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    .top-nav a:hover, .top-nav a:focus-visible { background: #eef2ff; color: var(--brand); outline: none; }
+    .header-badge {
+      flex: 0 0 auto;
+      padding: 7px 11px;
+      background: #f8fafc;
+      color: #475569;
+      border: 1px solid var(--line);
+      font-size: 12px;
+    }
+    .status-dot { background: #10b981; animation: none; }
+
+    main { max-width: 1480px; margin: 0 auto; padding: 30px 28px 64px; }
+    .welcome-row {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 22px;
+    }
+    .welcome-copy { max-width: 600px; }
+    .eyebrow {
+      margin: 0 0 6px;
+      color: var(--brand);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.15px;
+      text-transform: uppercase;
+    }
+    .welcome-row h2 {
+      display: block;
+      margin: 0;
+      color: #172033;
+      font-size: clamp(24px, 3vw, 34px);
+      letter-spacing: -1.1px;
+      line-height: 1.15;
+    }
+    .welcome-copy > p:last-child { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+    .overview-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(100px, 1fr));
+      gap: 10px;
+      min-width: min(460px, 48%);
+    }
+    .overview-metric {
+      min-width: 0;
+      padding: 13px 15px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.84);
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.025);
+    }
+    .overview-metric strong { display: block; color: #1e293b; font-size: 22px; line-height: 1.1; }
+    .overview-metric span { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; font-weight: 700; }
+
+    .status-bar {
+      min-height: 46px;
+      margin-bottom: 20px;
+      border: 1px solid #dbeafe;
+      border-left: 4px solid #3b82f6;
+      border-radius: 11px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.025);
+    }
+    .status-bar.ok { border-color: #a7f3d0; border-left-color: var(--ok); }
+    .status-bar.error { border-color: #fecaca; border-left-color: var(--err); }
+    .grid { grid-template-columns: minmax(0, 1.08fr) minmax(360px, 0.92fr); gap: 20px; }
+    .grid > section { min-width: 0; }
+    .card {
+      padding: 22px;
+      margin-bottom: 18px;
+      border: 1px solid rgba(226, 232, 240, 0.95);
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.045);
+    }
+    .card h2 {
+      gap: 12px;
+      margin-bottom: 16px;
+      color: #1e293b;
+      font-size: 16px;
+      letter-spacing: -0.2px;
+    }
+    .section-kicker {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--brand);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+    }
+    .tab-nav { padding: 5px; background: #f1f5f9; }
+    .tab-btn { min-height: 40px; }
+    input, textarea, select {
+      border-color: #cbd5e1;
+      background: #fff;
+      color: #172033;
+    }
+    input::placeholder, textarea::placeholder { color: #94a3b8; }
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: #818cf8;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.13);
+    }
+    select { width: 100%; min-width: 0; min-height: 42px; }
+    button { min-height: 39px; }
+    button:focus-visible { outline: 3px solid rgba(99, 102, 241, 0.35); outline-offset: 2px; }
+    button.primary { background: var(--brand); }
+    button.secondary { background: #fff; }
+    .actions { gap: 9px; }
+    .history-search { margin-bottom: 9px; }
+    .history-search input { min-height: 42px; }
+    .participant-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .live-feed { max-height: 410px; background: #f8fafc; }
+    .feed-bubble { border-color: #e5eaf2; box-shadow: 0 2px 5px rgba(15, 23, 42, 0.025); }
+    .draft { border-color: #e5eaf2; box-shadow: 0 3px 12px rgba(15, 23, 42, 0.025); }
+    .draft.approved { border-color: #86efac; }
+    .item { border-top-color: #edf0f5; }
+    .empty { border: 1px dashed #cbd5e1; border-radius: 12px; background: #fafbff; }
+    main[id], section[id], div[id] { scroll-margin-top: 94px; }
+
+    @media (max-width: 1100px) {
+      .header-inner { gap: 14px; flex-wrap: wrap; }
+      .top-nav { order: 3; width: 100%; margin: 0; overflow-x: auto; }
+      .top-nav a { padding: 7px 9px; }
+      .welcome-row { align-items: stretch; flex-direction: column; }
+      .overview-metrics { min-width: 0; max-width: 600px; }
+    }
+    @media (max-width: 760px) {
+      header { position: static; }
+      .header-inner { padding: 12px 16px; }
+      .header-badge { margin-left: auto; }
+      main { padding: 22px 16px 42px; }
+      .grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+      .card { padding: 18px; }
+      .overview-metric { padding: 11px; }
+      .overview-metric strong { font-size: 20px; }
+    }
+    @media (max-width: 480px) {
+      .brand-mark { width: 38px; height: 38px; }
+      .header-badge { padding: 6px 8px; font-size: 11px; }
+      .top-nav a { font-size: 12px; }
+      main { padding-right: 12px; padding-left: 12px; }
+      .card { padding: 15px; border-radius: 13px; }
+      .overview-metrics { gap: 7px; }
+      .overview-metric { padding: 10px 8px; }
+      .overview-metric span { font-size: 10px; }
+      .participant-form { grid-template-columns: 1fr; }
+      .actions button { flex: 1 1 100%; }
+      .draft-header { align-items: flex-start; flex-direction: column; gap: 7px; }
+    }
+
+    :root {
+      --brand: #5b52d6;
+      --brand-hover: #4840bd;
+      --soft: #f5f6fa;
+      --line: #e6e8f0;
+      --muted: #737b8f;
+      --ink: #20243a;
+    }
+    body { min-height: 100vh; background: var(--soft); }
+    body > header, body > main { display: none !important; }
+    [hidden] { display: none !important; }
+    .app-shell { min-height: 100vh; display: grid; grid-template-columns: 252px minmax(0, 1fr); }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+      padding: 24px 16px 18px; background: #fff; border-right: 1px solid var(--line);
+    }
+    .sidebar-brand { display: flex; align-items: center; gap: 11px; padding: 0 10px 26px; color: inherit; text-decoration: none; }
+    .sidebar-brand .brand-mark { width: 40px; height: 40px; }
+    .sidebar-brand strong { display: block; font-size: 17px; letter-spacing: -.4px; }
+    .sidebar-brand small { display: block; color: var(--muted); font-size: 11px; }
+    .sidebar-label { padding: 10px 12px 7px; color: #a0a5b4; font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+    .sidebar-nav { display: grid; gap: 4px; }
+    .sidebar-nav a {
+      display: flex; align-items: center; gap: 11px; min-height: 42px; padding: 9px 12px;
+      color: #60677b; border-radius: 9px; text-decoration: none; font-size: 13px; font-weight: 650;
+    }
+    .sidebar-nav a:hover { background: #f4f3ff; color: var(--brand); }
+    .sidebar-nav a.active { color: #4840bd; background: #efefff; }
+    .nav-icon { width: 18px; text-align: center; font-size: 15px; }
+    .sidebar-bottom { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); }
+    .sidebar-nav-link { display: block; padding: 8px 8px 11px; color: #60677b; text-decoration: none; font-size: 13px; font-weight: 650; }
+    .sidebar-nav-link:hover { color: var(--brand); }
+    .profile-summary { overflow: hidden; padding: 5px 8px 12px; color: var(--ink); font-size: 12px; }
+    .profile-summary strong, .profile-summary span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .profile-summary span { margin-top: 2px; color: var(--muted); font-size: 11px; }
+    .sidebar-bottom button { width: 100%; justify-content: flex-start; }
+    .workspace-main { min-width: 0; max-width: none; margin: 0; padding: 30px clamp(18px, 4vw, 56px) 56px; }
+    .workspace-topbar {
+      position: static; z-index: auto; display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; margin-bottom: 20px; padding: 0; background: transparent; color: var(--ink);
+      border: 0; box-shadow: none; backdrop-filter: none;
+    }
+    .workspace-topbar h1 { margin: 0; color: var(--ink); font-size: 23px; letter-spacing: -.7px; }
+    .workspace-topbar p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .route-view { display: none; max-width: 1120px; margin: 0 auto; }
+    .route-view.active { display: block; }
+    .workspace-main > .status-bar { max-width: 1120px; margin: 0 auto 18px; }
+    .route-view .card { margin-bottom: 18px; }
+    #page-dashboard .welcome-row { align-items: flex-start; flex-direction: column; padding: 24px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+    #page-dashboard .welcome-row h2 { font-size: clamp(24px, 3vw, 34px); }
+    #page-dashboard .overview-metrics { width: 100%; min-width: 0; max-width: 640px; }
+    .page-heading { margin: 0 0 18px; }
+    .page-heading h2 { margin: 0; color: var(--ink); font-size: 22px; letter-spacing: -.5px; }
+    .page-heading p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .quick-actions, .meeting-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0 22px; }
+    .quick-action { display: flex; flex-direction: column; align-items: flex-start; min-height: 120px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: #fff; text-align: left; }
+    .quick-action:hover { border-color: #c9c5ff; background: #fbfaff; }
+    .quick-action strong { margin: 7px 0 3px; color: var(--ink); font-size: 14px; }
+    .quick-action span:last-child { color: var(--muted); font-size: 12px; font-weight: 450; }
+    .meeting-list { grid-template-columns: 1fr; }
+    .meeting-row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 14px; padding: 15px 17px; border: 1px solid var(--line); border-radius: 12px; background: #fff; text-align: left; }
+    .meeting-row:hover { border-color: #c9c5ff; transform: translateY(-1px); }
+    .meeting-row strong { display: block; overflow: hidden; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+    .meeting-row small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .meeting-row .pill { flex: 0 0 auto; margin: 0; }
+    .meeting-tools { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 10px; margin: 16px 0; }
+    .meeting-tools input, .meeting-tools select { min-height: 42px; }
+    .meeting-status-filter { display: flex; max-width: 430px; align-items: center; gap: 10px; margin: 0 0 16px; }
+    .meeting-status-filter label { flex: 0 0 auto; margin: 0; color: var(--muted); font-size: 13px; font-weight: 650; }
+    .meeting-status-filter select { max-width: 260px; }
+    .visually-hidden { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
+    .auth-shell { min-height: 100vh; display: grid; grid-template-columns: minmax(280px, 1fr) minmax(340px, 500px); background: #fff; }
+    .auth-brand-panel { display: flex; flex-direction: column; justify-content: space-between; padding: clamp(28px, 6vw, 80px); color: #fff; background: linear-gradient(145deg, #24214d 0%, #5147c8 100%); }
+    .auth-brand-panel .sidebar-brand { padding: 0; color: #fff; }
+    .auth-brand-panel .sidebar-brand small { color: #d3d1fa; }
+    .auth-pitch { max-width: 520px; padding: 40px 0; }
+    .auth-pitch .eyebrow { color: #c6c2ff; }
+    .auth-pitch h1 { margin: 0; font-size: clamp(30px, 4vw, 48px); line-height: 1.08; letter-spacing: -1.5px; }
+    .auth-pitch p { max-width: 450px; margin: 16px 0 0; color: #e0defc; font-size: 15px; }
+    .auth-brand-panel .muted { color: #d3d1fa; }
+    .auth-form-panel { display: grid; align-content: center; padding: clamp(24px, 6vw, 72px); }
+    .auth-form-panel h2 { margin: 0; color: var(--ink); font-size: 27px; letter-spacing: -.7px; }
+    .auth-form-panel > p { margin: 7px 0 20px; color: var(--muted); font-size: 13px; }
+    .auth-form-panel label { margin-top: 14px; }
+    .auth-form-panel input { min-height: 44px; }
+    .auth-form-panel .primary { width: 100%; min-height: 45px; margin-top: 20px; }
+    .auth-switch { margin-top: 18px !important; text-align: center; }
+    .auth-switch a { color: var(--brand); font-weight: 700; text-decoration: none; }
+    .demo-auth-note { margin-top: 22px; padding: 12px; border: 1px solid #f3d9a8; border-radius: 10px; background: #fff9eb; color: #79551a; font-size: 11px; line-height: 1.5; }
+    .auth-error { min-height: 20px; margin: 10px 0 0; color: #b42318; font-size: 12px; }
+    #page-settings .settings-card { max-width: 680px; }
+    #page-settings .settings-card p { color: var(--muted); font-size: 13px; }
+    @media (max-width: 850px) {
+      .app-shell { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { position: static; min-width: 0; height: auto; padding: 12px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .sidebar-brand { padding: 0 4px 10px; }
+      .sidebar-label { display: none; }
+      .sidebar-nav { display: flex; overflow-x: auto; gap: 4px; padding-bottom: 2px; }
+      .sidebar-nav a { flex: 0 0 auto; min-height: 38px; padding: 7px 10px; font-size: 12px; }
+      .sidebar-bottom { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding-top: 8px; }
+      .profile-summary { flex: 1 1 auto; min-width: 0; padding: 0 4px; }
+      .sidebar-bottom button { width: auto; flex: 0 0 auto; }
+      .workspace-main { padding-top: 22px; }
+    }
+    @media (max-width: 620px) {
+      .workspace-main { padding: 18px 13px 36px; }
+      .workspace-topbar { margin-bottom: 15px; }
+      .workspace-topbar h1 { font-size: 20px; }
+      .quick-actions { grid-template-columns: 1fr; }
+      .meeting-tools { grid-template-columns: 1fr; }
+      .meeting-status-filter { max-width: none; align-items: stretch; flex-direction: column; gap: 6px; }
+      .meeting-status-filter select { max-width: none; }
+      .auth-shell { grid-template-columns: 1fr; }
+      .auth-brand-panel { min-height: 205px; padding: 22px; }
+      .auth-brand-panel > .muted { display: none; }
+      .auth-pitch { padding: 22px 0 0; }
+      .auth-pitch h1 { font-size: 28px; }
+      .auth-pitch p { display: none; }
+      .auth-form-panel { padding: 28px 22px; }
+      #page-dashboard .welcome-row { padding: 18px; }
+      #page-dashboard .overview-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+      #page-dashboard .overview-metric { padding: 10px 8px; }
+      #page-dashboard .overview-metric strong { font-size: 19px; }
+      #page-dashboard .overview-metric span { font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="authShell" class="auth-shell" hidden>
+    <section class="auth-brand-panel" aria-label="MeetMind introduction">
+      <a class="sidebar-brand" href="/login" data-route="login">
+        <span class="brand-mark" aria-hidden="true">M</span>
+        <span><strong>MeetMind</strong><small>Meeting intelligence</small></span>
+      </a>
+      <div class="auth-pitch">
+        <p class="eyebrow">YOUR MEETING WORKSPACE</p>
+        <h1>Turn conversations into clear next steps.</h1>
+        <p>Keep meeting notes, decisions, action items, and personal follow-ups together in one calm workspace.</p>
+      </div>
+      <p class="muted">A focused workspace for better follow-through.</p>
+    </section>
+    <section class="auth-form-panel">
+      <form id="loginForm" class="auth-form" novalidate>
+        <h2>Welcome back</h2>
+        <p>Sign in to your private MeetMind workspace.</p>
+        <label for="loginEmail">Email address</label>
+        <input id="loginEmail" type="email" autocomplete="email" required>
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" required>
+        <p id="loginError" class="auth-error" role="status" aria-live="polite"></p>
+        <button class="primary" type="submit">Sign in</button>
+        <p class="auth-switch">New to MeetMind? <a href="/signup" data-route="signup">Create an account</a></p>
+      </form>
+      <form id="signupForm" class="auth-form" hidden novalidate>
+        <h2>Create your account</h2>
+        <p>Your meetings and follow-ups will be private to your account.</p>
+        <label for="signupName">Your name</label>
+        <input id="signupName" autocomplete="name" required>
+        <label for="signupEmail">Email address</label>
+        <input id="signupEmail" type="email" autocomplete="email" required>
+        <label for="signupPassword">Password</label>
+        <input id="signupPassword" type="password" autocomplete="new-password" minlength="12" required>
+        <label for="signupConfirmPassword">Confirm password</label>
+        <input id="signupConfirmPassword" type="password" autocomplete="new-password" minlength="12" required>
+        <p id="signupError" class="auth-error" role="status" aria-live="polite"></p>
+        <button class="primary" type="submit">Create account</button>
+        <p class="auth-switch">Already have an account? <a href="/login" data-route="login">Sign in</a></p>
+      </form>
+    </section>
+  </div>
+
+  <div id="appShell" class="app-shell" hidden>
+    <aside class="sidebar">
+      <a class="sidebar-brand" href="/dashboard" data-route="dashboard">
+        <span class="brand-mark" aria-hidden="true">M</span>
+        <span><strong>MeetMind</strong><small>Meeting intelligence</small></span>
+      </a>
+      <span class="sidebar-label">Workspace</span>
+      <nav class="sidebar-nav" aria-label="Main navigation">
+        <a href="/dashboard" data-route="dashboard"><span class="nav-icon" aria-hidden="true">⌂</span>Overview</a>
+        <a href="/meetings" data-route="meetings"><span class="nav-icon" aria-hidden="true">▤</span>Meetings</a>
+        <a href="/participants" data-route="participants"><span class="nav-icon" aria-hidden="true">♙</span>Participants</a>
+        <a href="/capture" data-route="capture"><span class="nav-icon" aria-hidden="true">＋</span>Capture</a>
+        <a href="/transcript" data-route="transcript"><span class="nav-icon" aria-hidden="true">≋</span>Transcript</a>
+        <a href="/insights" data-route="insights"><span class="nav-icon" aria-hidden="true">◈</span>Insights</a>
+        <a href="/follow-ups" data-route="follow-ups"><span class="nav-icon" aria-hidden="true">✉</span>Follow-ups</a>
+        <a href="/settings" data-route="settings"><span class="nav-icon" aria-hidden="true">⚙</span>Settings</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="profile-summary"><strong id="sidebarProfileName">Account</strong><span id="sidebarProfileEmail"></span></div>
+        <button class="secondary" id="logoutBtn" type="button">Sign out</button>
+      </div>
+    </aside>
+    <main class="workspace-main">
+      <header class="workspace-topbar">
+        <div><h1 id="routeTitle">Overview</h1><p id="routeSubtitle">A clear view of your meeting work.</p></div>
+        <button class="primary" type="button" data-route="capture">＋ New meeting</button>
+      </header>
+      <div id="appStatus"></div>
+      <section id="page-dashboard" class="route-view" aria-label="Overview">
+        <div class="page-heading"><h2>Start with the right next step</h2><p>Choose how you want to bring a conversation into MeetMind.</p></div>
+        <div class="quick-actions">
+          <button class="quick-action" type="button" data-route="capture"><span class="nav-icon" aria-hidden="true">＋</span><strong>Start a live meeting</strong><span>Connect AgentCall and follow the session.</span></button>
+          <button class="quick-action" type="button" data-route="capture"><span class="nav-icon" aria-hidden="true">↥</span><strong>Upload or import</strong><span>Transcribe audio or paste meeting notes.</span></button>
+        </div>
+        <div class="page-heading"><h2>Recent meetings</h2><p>Pick up where you left off.</p></div>
+        <div id="recentMeetings" class="meeting-list"></div>
+      </section>
+      <section id="page-meetings" class="route-view" aria-label="Meetings">
+        <div class="page-heading"><h2>Your meetings</h2><p>Search saved sessions and reopen a meeting workspace.</p></div>
+        <div id="meetingToolsMount" class="meeting-tools"></div>
+        <div class="meeting-status-filter">
+          <label for="meetingStatusFilter">Filter by status</label>
+          <select id="meetingStatusFilter">
+            <option value="">All statuses</option>
+            <option value="ANALYZED">Analyzed</option>
+            <option value="FAILED">Failed</option>
+            <option value="ANALYZING">Analyzing</option>
+            <option value="TRANSCRIBED">Transcribed</option>
+            <option value="TRANSCRIBING">Transcribing</option>
+            <option value="NOTIFIED">Notified</option>
+            <option value="CREATED">Created</option>
+          </select>
+        </div>
+        <div id="meetingList" class="meeting-list"></div>
+      </section>
+      <section id="page-participants" class="route-view" aria-label="Participants">
+        <div class="page-heading"><h2>Participants</h2><p>People you have added to previous meetings in this account.</p></div>
+        <div class="participant-directory-tools">
+          <input id="participantSearch" type="search" placeholder="Search by name or email" autocomplete="off">
+          <span id="participantCount" class="muted" aria-live="polite"></span>
+        </div>
+        <div id="participantDirectory" class="participant-directory" aria-live="polite"></div>
+        <div class="actions"><button id="loadMoreParticipantsBtn" class="secondary" type="button" hidden>Load more</button></div>
+      </section>
+      <section id="page-capture" class="route-view" aria-label="Capture a meeting">
+        <div class="page-heading"><h2>Capture a meeting</h2><p>Start a live session, upload audio, or import a transcript.</p></div>
+      </section>
+      <section id="page-transcript" class="route-view" aria-label="Transcript and session"></section>
+      <section id="page-insights" class="route-view" aria-label="Meeting insights"></section>
+      <section id="page-follow-ups" class="route-view" aria-label="Personalized follow-ups"></section>
+      <section id="page-settings" class="route-view" aria-label="Settings">
+        <div class="page-heading"><h2>Settings</h2><p>Your account and workspace information.</p></div>
+        <div class="card settings-card">
+          <h2>Account</h2>
+          <p>Your account signs in to a private meeting workspace.</p>
+          <p><strong>Name:</strong> <span id="settingsProfileName">—</span></p>
+          <p><strong>Email:</strong> <span id="settingsProfileEmail">—</span></p>
+          <p><strong>Backend:</strong> Shared processing service; account-scoped meeting data</p>
+          <div class="actions"><button class="secondary" id="settingsLogoutBtn" type="button">Sign out</button></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <header>
+    <div class="header-inner">
+      <a class="brand-link" href="#top" aria-label="MeetMind workspace home">
+        <span class="brand-mark" aria-hidden="true">M</span>
+        <span>
+          <h1>MeetMind</h1>
+          <p>Meeting intelligence workspace</p>
+        </span>
+      </a>
+      <nav class="top-nav" aria-label="Workspace sections">
+        <a href="#capture">Capture</a>
+        <a href="#transcript">Transcript</a>
+        <a href="#intelligence">Insights</a>
+        <a href="#follow-up">Follow-up</a>
+      </nav>
+      <div class="header-badge">
+        <span class="status-dot"></span>
+        <span id="headerEngineStatus">Local workspace</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="welcome-row" aria-labelledby="workspaceTitle">
+      <div class="welcome-copy">
+        <p class="eyebrow">MEETING WORKSPACE</p>
+        <h2 id="workspaceTitle">Make every meeting actionable</h2>
+        <p>Capture the conversation, find the decisions, and prepare thoughtful follow-ups in one place.</p>
+      </div>
+      <div class="overview-metrics" aria-label="Meeting workspace overview">
+        <div class="overview-metric"><strong id="sessionCount">0</strong><span>Saved meetings</span></div>
+        <div class="overview-metric"><strong id="analyzedCount">0</strong><span>Analyzed</span></div>
+        <div class="overview-metric"><strong id="inProgressCount">0</strong><span>In progress</span></div>
+      </div>
+    </section>
+
+    <div id="statusBar" class="status-bar info" role="status" aria-live="polite">
+      <span>Ready to begin. Choose AgentCall for live meetings, or use Manual Transcript/Audio.</span>
+    </div>
+
+    <div class="grid">
+      <!-- Left Column: Capture & Ingestion -->
+      <section id="capture">
+        <div class="card" id="captureCard">
+          <h2><span><span class="section-kicker">01 · Start here</span>Capture a meeting</span></h2>
+          <div class="tab-nav">
+            <button class="tab-btn active" id="tabAgentcallBtn">Live meeting</button>
+            <button class="tab-btn" id="tabManualBtn">Audio or transcript</button>
+          </div>
+
+          <!-- TAB 1: AgentCall -->
+          <div id="panelAgentcall">
+            <label for="agentcallTitle">Meeting Title</label>
+            <input id="agentcallTitle" value="Weekly project sync">
+
+            <label for="agentcallAgenda">Agenda (Optional)</label>
+            <input id="agentcallAgenda" value="Review milestones, testing deadlines, and open risks.">
+
+            <label for="agentcallUrl">Meeting URL (Google Meet / Teams / Zoom)</label>
+            <input id="agentcallUrl" placeholder="https://meet.google.com/abc-def-ghi">
+
+            <label for="agentcallBotName">Bot Display Name</label>
+            <input id="agentcallBotName" value="MeetMind Assistant">
+
+            <div class="actions">
+              <button class="primary" id="startAgentcallBtn">Start live meeting</button>
+              <button class="accent" id="simulateAgentcallBtn">Try a demo session</button>
+            </div>
+            <button class="secondary" id="leaveAgentcallBtn" style="display:none;" disabled>Leave AgentCall &amp; Finish Transcript</button>
+            <p class="muted" style="margin-top:8px;">
+              <strong>Demo:</strong> Try a simulated session to see transcript streaming without joining a call.
+            </p>
+          </div>
+
+          <!-- TAB 2: Manual / Audio -->
+          <div id="panelManual" style="display:none;">
+            <label for="manualTitle">Meeting Title</label>
+            <input id="manualTitle" value="Product planning">
+
+            <label for="manualParticipantLookup">Add someone from previous meetings</label>
+            <input id="manualParticipantLookup" type="search" maxlength="100" placeholder="Search saved participants by name or email" autocomplete="off">
+            <div id="manualParticipantSuggestions" class="participant-suggestions" aria-live="polite"></div>
+            <label for="manualParticipants">Or enter participants manually (comma separated, Name &lt;email&gt;)</label>
+            <input id="manualParticipants" placeholder="Alex Smith &lt;alex@example.com&gt;, Priya Rao &lt;priya@example.com&gt;">
+
+            <div class="actions">
+              <button class="primary" id="createManualBtn">Create Meeting</button>
+            </div>
+
+            <hr style="border:0; border-top:1px solid var(--line); margin:18px 0;">
+
+            <label for="audioFile">Upload Audio (Groq Whisper STT)</label>
+            <input id="audioFile" type="file" accept=".wav,.mp3,.m4a,.flac,.ogg,.webm,audio/*">
+            <div class="actions">
+              <button class="secondary" id="uploadAudioBtn" disabled>Upload & Transcribe Audio</button>
+            </div>
+
+            <label for="manualTranscriptText" style="margin-top:14px;">Or paste a transcript</label>
+            <textarea id="manualTranscriptText" placeholder="Organizer: We need to finalize the product launch timeline.
+Teammate: Can we complete testing by Friday?
+
+Paste speaker-labelled lines, timestamped lines, or plain text.">Organizer: We need to finalize the product launch timeline.
+Teammate: Can we complete testing by Friday?
+Organizer: Yes. Teammate will coordinate testing and report the results by Friday.
+Teammate: I will document the remaining launch risks.</textarea>
+            <div class="actions">
+              <button class="secondary" id="importTranscriptBtn" disabled>Import Transcript</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Meeting Session Status & Live Transcript Feed -->
+        <div class="card" id="transcript">
+          <h2>
+            <span><span class="section-kicker">02 · Review the conversation</span>Transcript &amp; session</span>
+            <span id="sessionStatusBadge" class="pill" style="display:none;">Ready</span>
+          </h2>
+          <div id="meetingMeta" class="muted">No meeting loaded yet.</div>
+          <div id="agentcallCallTimer" class="muted" aria-live="polite" style="display:none;margin-top:8px;"></div>
+          <label for="meetingSearch">Find a saved meeting</label>
+          <div class="history-search">
+            <input id="meetingSearch" type="search" placeholder="Search title or status" autocomplete="off">
+          </div>
+          <label for="meetingHistory">Previous sessions</label>
+          <select id="meetingHistory"><option value="">Select a saved session</option></select>
+
+          <div id="participantsBox" style="display:none;">
+            <label>Participants</label>
+            <div id="participantsList" class="participants-container"></div>
+          </div>
+          <label for="participantName">Add a participant manually</label>
+          <div class="participant-form">
+            <input id="participantName" placeholder="Name" aria-label="Participant name">
+            <input id="participantEmail" type="email" placeholder="name@example.com" aria-label="Participant email">
+          </div>
+          <div class="actions"><button class="secondary" id="addParticipantBtn">Add participant</button></div>
+          <label for="meetingParticipantLookup">Or choose from previous participants</label>
+          <input id="meetingParticipantLookup" type="search" maxlength="100" placeholder="Search saved participants by name or email" autocomplete="off">
+          <div id="meetingParticipantSuggestions" class="participant-suggestions" aria-live="polite"></div>
+
+          <label>Live Transcript Segments</label>
+          <p class="muted">Correct any transcription errors and save them before running analysis.</p>
+          <div id="liveFeed" class="live-feed">
+            <div class="muted" style="text-align:center; padding:20px;">Transcript segments will appear here in real-time.</div>
+          </div>
+
+          <div class="actions">
+            <button class="primary" id="analyzeBtn" disabled>Analyze this meeting</button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Right Column: Meeting Intelligence & Drafts -->
+      <section id="insights">
+        <div class="card" id="intelligence">
+          <h2><span><span class="section-kicker">03 · Make sense of it</span>Meeting insights</span></h2>
+          <div id="knowledgeArea" class="empty">Run analysis on a transcribed meeting to inspect structured extraction.</div>
+        </div>
+
+        <div class="card" id="follow-up">
+          <h2><span><span class="section-kicker">04 · Close the loop</span>Personalized follow-up</span></h2>
+          <p class="muted">Drafts are created after analysis. Add participants or update attendance, then regenerate drafts if needed.</p>
+          <div class="actions">
+            <button class="primary" id="generateDraftsBtn" disabled>Regenerate drafts</button>
+          </div>
+          <div id="draftsArea" class="empty">Drafts will appear here after intelligence analysis and generation.</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const authSessionStorageKey = 'meetmind.authSession';
+    const pagePaths = {
+      login: '/login',
+      signup: '/signup',
+      dashboard: '/dashboard',
+      meetings: '/meetings',
+      participants: '/participants',
+      capture: '/capture',
+      transcript: '/transcript',
+      insights: '/insights',
+      'follow-ups': '/follow-ups',
+      settings: '/settings'
+    };
+    const pageTitles = {
+      dashboard: ['Overview', 'A clear view of your meeting work.'],
+      meetings: ['Meetings', 'Browse and reopen your saved sessions.'],
+      participants: ['Participants', 'People you have added to previous meetings.'],
+      capture: ['Capture', 'Bring a live call, recording, or transcript into MeetMind.'],
+      transcript: ['Transcript', 'Review the conversation and manage the session.'],
+      insights: ['Insights', 'Explore decisions, action items, and questions.'],
+      'follow-ups': ['Follow-ups', 'Review personalized drafts before sending.'],
+      settings: ['Settings', 'Manage your account and workspace.']
+    };
+    let activeRoute = 'login';
+    let participantDirectoryItems = [];
+    let participantDirectoryTotal = 0;
+    let participantDirectoryRequestId = 0;
+    let participantSearchTimer = null;
+    const previousParticipantLookupResets = [];
+
+    function getAuthSession() {
+      const saved = localStorage.getItem(authSessionStorageKey);
+      if (!saved) return null;
+      try {
+        return JSON.parse(saved);
+      } catch (error) {
+        localStorage.removeItem(authSessionStorageKey);
+        console.warn('Removed an invalid local authentication session.', error);
+        return null;
+      }
+    }
+
+    function hasAuthSession() {
+      const session = getAuthSession();
+      return Boolean(session && session.access_token && session.account);
+    }
+
+    function setupWorkspacePages() {
+      const legacyMain = document.querySelector('body > main');
+      const welcome = legacyMain.querySelector('.welcome-row');
+      const status = legacyMain.querySelector('#statusBar');
+      const captureCard = legacyMain.querySelector('#captureCard');
+      const transcriptCard = legacyMain.querySelector('#transcript');
+      const intelligenceCard = legacyMain.querySelector('#intelligence');
+      const followUpCard = legacyMain.querySelector('#follow-up');
+      const searchLabel = legacyMain.querySelector('label[for="meetingSearch"]');
+      const searchWrap = searchLabel.nextElementSibling;
+      const historyLabel = legacyMain.querySelector('label[for="meetingHistory"]');
+      const historySelect = legacyMain.querySelector('#meetingHistory');
+      const hiddenHistory = document.createElement('div');
+      hiddenHistory.className = 'visually-hidden';
+      searchLabel.textContent = 'Search meetings';
+      historyLabel.textContent = 'Select a meeting';
+      historyLabel.classList.add('visually-hidden');
+      hiddenHistory.append(historyLabel, historySelect);
+      $('page-dashboard').prepend(welcome);
+      $('appStatus').append(status);
+      $('meetingToolsMount').append(searchLabel, searchWrap, hiddenHistory);
+      $('page-capture').append(captureCard);
+      $('page-transcript').append(transcriptCard);
+      $('page-insights').append(intelligenceCard);
+      $('page-follow-ups').append(followUpCard);
+    }
+
+    function routeFromPath() {
+      const path = window.location.pathname.replace(/\/+$/, '') || '/';
+      return Object.keys(pagePaths).find(page => pagePaths[page] === path) || 'dashboard';
+    }
+
+    function renderRoute() {
+      let route = routeFromPath();
+      const authSession = getAuthSession();
+      const profile = authSession?.account;
+      const signedIn = hasAuthSession();
+      if (window.location.pathname === '/') {
+        history.replaceState(null, '', signedIn ? pagePaths.dashboard : pagePaths.login);
+      }
+      if (!['login', 'signup'].includes(route) && !signedIn) {
+        history.replaceState(null, '', pagePaths.login);
+        route = 'login';
+      } else if (route === 'login' && signedIn) {
+        history.replaceState(null, '', pagePaths.dashboard);
+        route = 'dashboard';
+      }
+      activeRoute = route;
+      const authRoute = ['login', 'signup'].includes(route);
+      $('authShell').hidden = !authRoute;
+      $('appShell').hidden = authRoute;
+      $('loginForm').hidden = route !== 'login';
+      $('signupForm').hidden = route !== 'signup';
+      if (authRoute) {
+        document.title = `${route === 'login' ? 'Sign in' : 'Create account'} · MeetMind`;
+        return;
+      }
+
+      const [title, subtitle] = pageTitles[route];
+      $('routeTitle').textContent = title;
+      $('routeSubtitle').textContent = subtitle;
+      document.title = `${title} · MeetMind`;
+      $('sidebarProfileName').textContent = profile.name;
+      $('sidebarProfileEmail').textContent = profile.email;
+      $('settingsProfileName').textContent = profile.name;
+      $('settingsProfileEmail').textContent = profile.email;
+      document.querySelectorAll('.route-view').forEach(view => {
+        view.classList.toggle('active', view.id === `page-${route}`);
+      });
+      document.querySelectorAll('.sidebar-nav [data-route]').forEach(link => {
+        const selected = link.dataset.route === route;
+        link.classList.toggle('active', selected);
+        if (selected) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      });
+    }
+
+    function navigateTo(route, replace=false) {
+      const path = pagePaths[route];
+      if (!path) return;
+      if (replace) history.replaceState(null, '', path);
+      else if (window.location.pathname !== path) history.pushState(null, '', path);
+      renderRoute();
+      if (route === 'participants') loadParticipantDirectory().catch(err => {
+        showStatus(`Could not load participants: ${err.message}`, 'error');
+      });
+    }
+
+    setupWorkspacePages();
+    document.addEventListener('click', event => {
+      const target = event.target.closest('[data-route]');
+      if (!target) return;
+      event.preventDefault();
+      navigateTo(target.dataset.route);
+    });
+    window.addEventListener('popstate', () => {
+      renderRoute();
+      if (activeRoute === 'participants') loadParticipantDirectory().catch(err => {
+        showStatus(`Could not load participants: ${err.message}`, 'error');
+      });
+    });
+    renderRoute();
+
+    $('loginForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const email = $('loginEmail').value.trim().toLowerCase();
+      const password = $('loginPassword').value;
+      if (!$('loginEmail').checkValidity() || !password) {
+        $('loginError').textContent = 'Enter a valid email address and password.';
+        return;
+      }
+      $('loginError').textContent = '';
+      try {
+        const session = await api('/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({email, password})
+        });
+        localStorage.setItem(authSessionStorageKey, JSON.stringify(session));
+        activeMeetingId = localStorage.getItem(meetingStorageKey()) || null;
+        $('loginPassword').value = '';
+        navigateTo('dashboard');
+        await restoreWorkspace();
+      } catch (error) {
+        $('loginError').textContent = error.message;
+      }
+    });
+
+    $('signupForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const name = $('signupName').value.trim();
+      const email = $('signupEmail').value.trim().toLowerCase();
+      const password = $('signupPassword').value;
+      if (!$('signupEmail').checkValidity() || !name || password.length < 12) {
+        $('signupError').textContent = 'Enter a name, valid email, and password with at least 12 characters.';
+        return;
+      }
+      if (password !== $('signupConfirmPassword').value) {
+        $('signupError').textContent = 'The passwords do not match.';
+        return;
+      }
+      $('signupError').textContent = '';
+      try {
+        const session = await api('/auth/signup', {
+          method: 'POST',
+          body: JSON.stringify({name, email, password})
+        });
+        localStorage.setItem(authSessionStorageKey, JSON.stringify(session));
+        activeMeetingId = localStorage.getItem(meetingStorageKey()) || null;
+        $('signupPassword').value = '';
+        $('signupConfirmPassword').value = '';
+        navigateTo('dashboard');
+        await restoreWorkspace();
+      } catch (error) {
+        $('signupError').textContent = error.message;
+      }
+    });
+
+    function signOutAccount() {
+      localStorage.removeItem(authSessionStorageKey);
+      $('loginForm').reset();
+      $('signupForm').reset();
+      clearInterval(pollInterval);
+      clearInterval(agentcallTimerInterval);
+      pollInterval = null;
+      agentcallTimerInterval = null;
+      activeMeetingId = null;
+      transcriptCacheMeetingId = null;
+      transcriptCache = [];
+      participantDirectoryRequestId++;
+      participantDirectoryItems = [];
+      participantDirectoryTotal = 0;
+      $('participantSearch').value = '';
+      $('participantCount').textContent = '';
+      $('participantDirectory').textContent = '';
+      previousParticipantLookupResets.forEach(resetLookup => resetLookup());
+      $('manualParticipants').value = '';
+      $('participantName').value = '';
+      $('participantEmail').value = '';
+      navigateTo('login');
+    }
+    $('logoutBtn').addEventListener('click', signOutAccount);
+    $('settingsLogoutBtn').addEventListener('click', signOutAccount);
+
+    function meetingStorageKey() {
+      const accountId = getAuthSession()?.account?.id || 'anonymous';
+      return `meetmind.activeMeetingId.${accountId}`;
+    }
+    let activeMeetingId = null;
+    let meetingHistoryItems = [];
+    let pollInterval = null;
+    let transcriptCacheMeetingId = null;
+    let transcriptCache = [];
+    let agentcallTimerInterval = null;
+    let agentcallTimerState = null;
+    let lastJoinAlertMeetingId = null;
+    let agentcallLeaveRequested = false;
+
+    function setActiveMeetingId(meetingId) {
+      activeMeetingId = meetingId || null;
+      if (activeMeetingId) {
+        localStorage.setItem(meetingStorageKey(), activeMeetingId);
+      } else {
+        localStorage.removeItem(meetingStorageKey());
+      }
+      $('meetingSearch').value = '';
+    }
+
+    async function loadHistory() {
+      const data = await api('/meetings?limit=100');
+      meetingHistoryItems = data.items;
+      $('sessionCount').textContent = String(data.total);
+      $('analyzedCount').textContent = String(
+        meetingHistoryItems.filter(meeting =>
+          ['ANALYZED', 'NOTIFIED'].includes(meeting.status)
+        ).length
+      );
+      $('inProgressCount').textContent = String(
+        meetingHistoryItems.filter(meeting =>
+          ['TRANSCRIBING', 'ANALYZING'].includes(meeting.status)
+        ).length
+      );
+      renderMeetingHistory();
+    }
+
+    function renderMeetingHistory() {
+      const select = $('meetingHistory');
+      const selectedId = activeMeetingId || select.value;
+      const query = $('meetingSearch').value.trim().toLowerCase();
+      const visibleMeetings = meetingHistoryItems.filter(meeting =>
+        !query || [meeting.title, meeting.status, meeting.id]
+          .some(value => String(value).toLowerCase().includes(query))
+      );
+      const statusFilter = $('meetingStatusFilter').value;
+      const filteredMeetings = statusFilter
+        ? visibleMeetings.filter(meeting => meeting.status === statusFilter)
+        : visibleMeetings;
+      select.innerHTML = '<option value="">Select a saved session</option>' + visibleMeetings.map(meeting =>
+        `<option value="${meeting.id}">${escapeHtml(meeting.title)} — ${meeting.status} — ${new Date(meeting.held_at).toLocaleString()}</option>`
+      ).join('');
+      if (selectedId && visibleMeetings.some(meeting => meeting.id === selectedId)) {
+        select.value = selectedId;
+      }
+      const renderCards = (meetings, emptyMessage='No meetings match your search yet.') => meetings.length
+        ? meetings.map(meeting => `
+          <button class="meeting-row" type="button" data-meeting-id="${meeting.id}">
+            <span>
+              <strong>${escapeHtml(meeting.title)}</strong>
+              <small>${escapeHtml(meeting.status)} · ${new Date(meeting.held_at).toLocaleString()}</small>
+            </span>
+            <span class="pill">${escapeHtml(meeting.status)}</span>
+          </button>
+        `).join('')
+        : `<div class="empty">${emptyMessage}</div>`;
+      const emptyFilterMessage = statusFilter && query
+        ? 'No meetings match your search and status filter.'
+        : statusFilter ? 'No meetings have this status.' : 'No meetings match your search yet.';
+      $('meetingList').innerHTML = renderCards(filteredMeetings, emptyFilterMessage);
+      $('recentMeetings').innerHTML = renderCards(
+        meetingHistoryItems.filter(meeting => !query || visibleMeetings.includes(meeting)).slice(0, 5)
+      );
+      document.querySelectorAll('[data-meeting-id]').forEach(button => {
+        button.onclick = () => openMeeting(button.dataset.meetingId);
+      });
+    }
+
+    $('meetingSearch').oninput = renderMeetingHistory;
+    $('meetingStatusFilter').addEventListener('change', renderMeetingHistory);
+
+    $('meetingHistory').onchange = async () => {
+      if (!$('meetingHistory').value) return;
+      await openMeeting($('meetingHistory').value);
+    };
+
+    async function openMeeting(meetingId) {
+      setActiveMeetingId(meetingId);
+      $('meetingHistory').value = meetingId;
+      await refreshMeeting(meetingId);
+      await loadDrafts();
+      const selectedMeeting = meetingHistoryItems.find(meeting => meeting.id === meetingId);
+      if (selectedMeeting && ['ANALYZED', 'NOTIFIED'].includes(selectedMeeting.status)) {
+        try {
+          await loadKnowledge();
+        } catch (error) {
+          $('knowledgeArea').innerHTML = '<div class="empty">Could not load meeting insights.</div>';
+          showStatus(`Could not load meeting insights: ${error.message}`, 'error');
+        }
+      } else {
+        $('knowledgeArea').innerHTML = '<div class="empty">Analysis results will appear here after this meeting is analyzed.</div>';
+      }
+      navigateTo('transcript');
+    }
+
+    // Toast / Status banner
+    function showStatus(text, kind='info') {
+      const bar = $('statusBar');
+      bar.textContent = text;
+      bar.className = `status-bar ${kind}`;
+    }
+
+    // Tab Switching
+    $('tabAgentcallBtn').onclick = () => {
+      $('tabAgentcallBtn').classList.add('active');
+      $('tabManualBtn').classList.remove('active');
+      $('panelAgentcall').style.display = 'block';
+      $('panelManual').style.display = 'none';
+    };
+    $('tabManualBtn').onclick = () => {
+      $('tabManualBtn').classList.add('active');
+      $('tabAgentcallBtn').classList.remove('active');
+      $('panelManual').style.display = 'block';
+      $('panelAgentcall').style.display = 'none';
+    };
+
+    // Generic API helper
+    async function api(path, options={}) {
+      const isFormData = options.body instanceof FormData;
+      const headers = isFormData ? {} : {'Content-Type': 'application/json'};
+      const session = getAuthSession();
+      const authorization = session?.access_token
+        ? {Authorization: `Bearer ${session.access_token}`}
+        : {};
+      const response = await fetch(`/v1${path}`, {
+        ...options,
+        headers: {...headers, ...authorization, ...(options.headers || {})}
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        if (response.status === 401 && session && !path.startsWith('/auth/')) {
+          signOutAccount();
+        }
+        const detail = Array.isArray(data.detail)
+          ? data.detail.map(item => {
+            const location = Array.isArray(item.loc) ? item.loc.slice(1).join('.') : '';
+            return `${location ? `${location}: ` : ''}${item.msg || 'Invalid value'}`;
+          }).join('; ')
+          : typeof data.detail === 'string' ? data.detail : null;
+        throw new Error(data.error?.message || detail || `HTTP Error ${response.status}`);
+      }
+      return data;
+    }
+
+    function setupPreviousParticipantLookup(inputId, resultsId, onSelect) {
+      const input = $(inputId);
+      const results = $(resultsId);
+      let timeoutId;
+      let currentRequest = 0;
+      previousParticipantLookupResets.push(() => {
+        currentRequest++;
+        clearTimeout(timeoutId);
+        input.value = '';
+        results.replaceChildren();
+      });
+      input.addEventListener('input', () => {
+        const requestId = ++currentRequest;
+        clearTimeout(timeoutId);
+        const search = input.value.trim();
+        if (!search) {
+          results.replaceChildren();
+          return;
+        }
+        results.textContent = 'Searching saved participants...';
+        timeoutId = setTimeout(async () => {
+          const params = new URLSearchParams({limit: '10', offset: '0', search});
+          try {
+            const page = await api(`/people?${params.toString()}`);
+            if (requestId !== currentRequest) return;
+            if (!page.items.length) {
+              results.textContent = 'No saved participants match that search.';
+              return;
+            }
+            results.innerHTML = page.items.map((person, index) =>
+              `<button class="participant-suggestion" type="button" data-person-index="${index}">
+                <strong>${escapeHtml(person.name)}</strong>
+                <span>${escapeHtml(person.email)}</span>
+              </button>`
+            ).join('');
+            results.querySelectorAll('button[data-person-index]').forEach(button => {
+              button.addEventListener('click', async () => {
+                const person = page.items[Number(button.dataset.personIndex)];
+                if (!person) return;
+                try {
+                  await onSelect(person);
+                  input.value = '';
+                  results.replaceChildren();
+                } catch (error) {
+                  showStatus(`Could not add participant: ${error.message}`, 'error');
+                }
+              });
+            });
+          } catch (error) {
+            if (requestId !== currentRequest) return;
+            results.textContent = 'Could not search saved participants.';
+            showStatus(`Could not search participants: ${error.message}`, 'error');
+          }
+        }, 200);
+      });
+    }
+
+    function appendPreviousParticipantToManualList(person) {
+      const input = $('manualParticipants');
+      const email = person.email.toLowerCase();
+      const alreadyAdded = input.value.split(',').some(entry => {
+        const match = entry.match(/<\s*([^>]+)\s*>/);
+        return (match ? match[1] : entry).trim().toLowerCase() === email;
+      });
+      if (alreadyAdded) {
+        showStatus(`${person.name} is already in this meeting's participant list.`, 'info');
+        return;
+      }
+      const formatted = `${person.name} <${person.email}>`;
+      input.value = input.value.trim()
+        ? `${input.value.trim().replace(/,\s*$/, '')}, ${formatted}`
+        : formatted;
+      showStatus(`${person.name} added to the new meeting's participant list.`, 'ok');
+    }
+
+    setupPreviousParticipantLookup(
+      'manualParticipantLookup',
+      'manualParticipantSuggestions',
+      appendPreviousParticipantToManualList
+    );
+    setupPreviousParticipantLookup(
+      'meetingParticipantLookup',
+      'meetingParticipantSuggestions',
+      addParticipantToActiveMeeting
+    );
+
+    function renderParticipantDirectory() {
+      const directory = $('participantDirectory');
+      const search = $('participantSearch').value.trim();
+      $('participantCount').textContent = `${participantDirectoryTotal} ${participantDirectoryTotal === 1 ? 'person' : 'people'}`;
+      if (!participantDirectoryItems.length) {
+        directory.innerHTML = `<div class="empty">${search
+          ? 'No participants match your search.'
+          : 'No participants yet. People added to your meetings will appear here.'}</div>`;
+      } else {
+        directory.innerHTML = participantDirectoryItems.map(person => {
+          const initials = (person.name || person.email)
+            .trim()
+            .split(/\s+/)
+            .slice(0, 2)
+            .map(part => part.charAt(0))
+            .join('')
+            .toUpperCase();
+          const meetingLabel = `${person.meeting_count} ${person.meeting_count === 1 ? 'meeting' : 'meetings'}`;
+          return `<article class="participant-directory-card">
+            <span class="participant-avatar" aria-hidden="true">${escapeHtml(initials)}</span>
+            <div class="participant-directory-details">
+              <strong>${escapeHtml(person.name)}</strong>
+              <span>${escapeHtml(person.email)}</span>
+              <small>${meetingLabel}</small>
+            </div>
+          </article>`;
+        }).join('');
+      }
+      $('loadMoreParticipantsBtn').hidden = participantDirectoryItems.length >= participantDirectoryTotal;
+    }
+
+    async function loadParticipantDirectory(reset=true) {
+      const requestId = ++participantDirectoryRequestId;
+      const search = $('participantSearch').value.trim();
+      const offset = reset ? 0 : participantDirectoryItems.length;
+      if (reset) {
+        participantDirectoryItems = [];
+        participantDirectoryTotal = 0;
+        $('participantCount').textContent = 'Loading...';
+        $('participantDirectory').innerHTML = '<div class="empty">Loading participants...</div>';
+      }
+      const params = new URLSearchParams({limit: '50', offset: String(offset)});
+      if (search) params.set('search', search);
+      try {
+        const page = await api(`/people?${params.toString()}`);
+        if (requestId !== participantDirectoryRequestId) return;
+        if (reset) participantDirectoryItems = [];
+        participantDirectoryItems.push(...page.items);
+        participantDirectoryTotal = page.total;
+        renderParticipantDirectory();
+      } catch (error) {
+        if (requestId === participantDirectoryRequestId && reset) {
+          $('participantCount').textContent = '';
+          $('participantDirectory').innerHTML = '<div class="empty">Could not load participants. Please try again.</div>';
+        }
+        throw error;
+      }
+    }
+
+    $('participantSearch').addEventListener('input', () => {
+      clearTimeout(participantSearchTimer);
+      participantSearchTimer = setTimeout(() => {
+        loadParticipantDirectory().catch(error => {
+          showStatus(`Could not load participants: ${error.message}`, 'error');
+        });
+      }, 200);
+    });
+    $('loadMoreParticipantsBtn').addEventListener('click', () => {
+      loadParticipantDirectory(false).catch(error => {
+        showStatus(`Could not load more participants: ${error.message}`, 'error');
+      });
+    });
+
+    async function loadTranscriptSegments(meetingId, forceReload=false) {
+      if (forceReload || transcriptCacheMeetingId !== meetingId) {
+        transcriptCacheMeetingId = meetingId;
+        transcriptCache = [];
+      }
+
+      let page = await api(`/meetings/${meetingId}/transcript?limit=200&offset=${transcriptCache.length}`);
+      if (page.total < transcriptCache.length) {
+        transcriptCache = [];
+        page = await api(`/meetings/${meetingId}/transcript?limit=200&offset=0`);
+      }
+      while (true) {
+        transcriptCache.push(...page.items);
+        if (transcriptCache.length >= page.total || page.items.length === 0) break;
+        page = await api(`/meetings/${meetingId}/transcript?limit=200&offset=${transcriptCache.length}`);
+      }
+      return transcriptCache;
+    }
+
+    function renderTranscript(items, editable) {
+      $('liveFeed').innerHTML = items.map(t =>
+        `<div class="feed-bubble" data-segment-id="${t.id}">
+          ${t.end > t.start ? `<span class="feed-time">${formatSec(t.start)} &rarr; ${formatSec(t.end)}</span>` : ''}
+          <span class="feed-speaker">${escapeHtml(t.speaker)}:</span>
+          <textarea class="transcript-text" aria-label="Transcript for ${escapeHtml(t.speaker)}" ${editable ? '' : 'readonly'}>${escapeHtml(t.text)}</textarea>
+          ${editable ? '<button class="secondary save-segment-btn">Save correction</button>' : ''}
+        </div>`
+      ).join('');
+      $('liveFeed').querySelectorAll('.transcript-text').forEach(input => {
+        input.oninput = () => { input.dataset.dirty = 'true'; };
+      });
+      $('liveFeed').querySelectorAll('.save-segment-btn').forEach(button => {
+        button.onclick = () => saveTranscriptSegment(button);
+      });
+      $('liveFeed').scrollTop = $('liveFeed').scrollHeight;
+    }
+
+    async function saveTranscriptSegment(button) {
+      const card = button.closest('.feed-bubble');
+      const textInput = card.querySelector('.transcript-text');
+      try {
+        button.disabled = true;
+        const saved = await api(
+          `/meetings/${activeMeetingId}/transcript/${card.dataset.segmentId}`,
+          {method:'PATCH', body:JSON.stringify({text:textInput.value})}
+        );
+        const cached = transcriptCache.find(segment => segment.id === saved.id);
+        if (cached) cached.text = saved.text;
+        delete textInput.dataset.dirty;
+        textInput.value = saved.text;
+        showStatus('Transcript correction saved.', 'ok');
+      } catch (err) {
+        showStatus(`Could not save transcript correction: ${err.message}`, 'error');
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    function updateAgentcallTimer(meeting) {
+      const timer = $('agentcallCallTimer');
+      const joinedAt = meeting.agentcall_joined_at;
+      if (meeting.source !== 'agentcall' || !joinedAt) {
+        timer.style.display = 'none';
+        agentcallTimerState = null;
+        if (agentcallTimerInterval) clearInterval(agentcallTimerInterval);
+        agentcallTimerInterval = null;
+        return;
+      }
+
+      const startMs = Date.parse(joinedAt);
+      if (!Number.isFinite(startMs)) {
+        timer.style.display = 'none';
+        return;
+      }
+      agentcallTimerState = {
+        startMs,
+        active: meeting.agentcall_active,
+        durationSec: meeting.duration_sec
+      };
+      timer.style.display = 'block';
+      const render = () => {
+        if (!agentcallTimerState) return;
+        const elapsed = agentcallTimerState.active
+          ? Math.max(0, Math.floor((Date.now() - agentcallTimerState.startMs) / 1000))
+          : (agentcallTimerState.durationSec ?? Math.max(0, Math.floor((Date.now() - agentcallTimerState.startMs) / 1000)));
+        timer.textContent = `AgentCall ${agentcallTimerState.active ? 'live' : 'duration'}: ${formatDuration(elapsed)}`;
+      };
+      render();
+      if (!agentcallTimerInterval) agentcallTimerInterval = setInterval(render, 1000);
+    }
+
+    // Refresh Meeting Details and Transcript
+    async function refreshMeeting(meetingId) {
+      if (!meetingId) return;
+      try {
+        const meeting = await api(`/meetings/${meetingId}`);
+        $('meetingMeta').innerHTML = `<strong>${escapeHtml(meeting.title)}</strong> &bull; Status: <span class="pill">${meeting.status}</span>`;
+        updateAgentcallTimer(meeting);
+        $('leaveAgentcallBtn').style.display = meeting.agentcall_active ? 'inline-block' : 'none';
+        $('leaveAgentcallBtn').disabled = !meeting.agentcall_active || agentcallLeaveRequested;
+        if (meeting.agentcall_joined_at && lastJoinAlertMeetingId !== meetingId) {
+          lastJoinAlertMeetingId = meetingId;
+          showStatus('AgentCall has joined the meeting. The live timer and transcript are active.', 'ok');
+        }
+
+        // Participants
+        if (meeting.participants && meeting.participants.length > 0) {
+          $('participantsBox').style.display = 'block';
+          $('participantsList').innerHTML = meeting.participants.map(p =>
+            `<span class="participant-chip ${p.attended ? 'attended' : ''}">
+              ${p.attended ? '✓' : '○'} ${escapeHtml(p.name)} (${escapeHtml(p.email)})
+            </span>`
+          ).join('');
+        }
+
+        // Transcripts
+        const transcripts = await loadTranscriptSegments(meetingId);
+        const editingTranscript = $('liveFeed').querySelector('.transcript-text[data-dirty="true"]');
+        if (transcripts.length > 0) {
+          if (!editingTranscript) {
+            renderTranscript(
+              transcripts,
+              !['ANALYZING', 'ANALYZED', 'NOTIFIED'].includes(meeting.status)
+            );
+          }
+          $('analyzeBtn').disabled = false;
+        } else {
+          $('liveFeed').innerHTML = '<div class="muted" style="text-align:center;padding:20px;">No transcript segments yet. The feed updates while AgentCall is connected.</div>';
+        }
+
+        if (['TRANSCRIBED', 'ANALYZED'].includes(meeting.status)) {
+          $('analyzeBtn').disabled = false;
+        }
+        $('generateDraftsBtn').disabled = !['ANALYZED'].includes(meeting.status);
+        await loadHistory();
+      } catch (err) {
+        console.error('Refresh error:', err);
+      }
+    }
+
+    async function addParticipantToActiveMeeting(person) {
+      if (!activeMeetingId) throw new Error('Select a meeting first.');
+      await api(`/meetings/${activeMeetingId}/participants`, {
+        method: 'POST',
+        body: JSON.stringify([{
+          name: person.name,
+          email: person.email,
+          attended: true
+        }])
+      });
+      await refreshMeeting(activeMeetingId);
+      showStatus(`${person.name} added to this meeting. Refresh email drafts after analysis if needed.`, 'ok');
+    }
+
+    $('addParticipantBtn').onclick = async () => {
+      try {
+        await addParticipantToActiveMeeting({
+          name: $('participantName').value.trim(),
+          email: $('participantEmail').value.trim()
+        });
+        $('participantName').value = '';
+        $('participantEmail').value = '';
+      } catch (err) {
+        showStatus(`Could not add participant: ${err.message}`, 'error');
+      }
+    };
+
+    function formatSec(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }
+
+    function formatDuration(sec) {
+      const hours = Math.floor(sec / 3600);
+      if (!hours) return formatSec(sec);
+      const minutes = Math.floor(sec / 60) % 60;
+      const seconds = Math.floor(sec % 60);
+      return `${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`;
+    }
+
+    function parseTranscriptTime(value) {
+      const parts = value.split(':').map(Number);
+      if (parts.some(part => !Number.isFinite(part))) return null;
+      if (parts.length === 2 && parts[1] < 60) return parts[0] * 60 + parts[1];
+      if (parts.length === 3 && parts[1] < 60 && parts[2] < 60) {
+        return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      }
+      return null;
+    }
+
+    function parseManualTranscript(value) {
+      const lines = value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      const segments = [];
+      let lastStart = 0;
+
+      for (const line of lines) {
+        const legacy = line.split('|').map(part => part.trim());
+        if (legacy.length >= 4 && legacy[0] && legacy[1] && legacy[2]
+          && Number.isFinite(Number(legacy[1])) && Number.isFinite(Number(legacy[2]))) {
+          const start = Number(legacy[1]);
+          const end = Number(legacy[2]);
+          if (start < lastStart || end < start || !legacy.slice(3).join(' | ')) {
+            throw new Error('Transcript timestamps must be valid and in chronological order.');
+          }
+          segments.push({speaker:legacy[0], start, end, text:legacy.slice(3).join(' | ')});
+          lastStart = start;
+          continue;
+        }
+
+        let speaker = null;
+        let text = line;
+        let start = lastStart;
+        const leadingTime = line.match(/^(?:\[(\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?)\]|(\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?))\s+(.+)$/);
+        const trailingTime = line.match(/^(.{1,100}?)\s+\[(\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?)\]\s*:\s*(.*)$/);
+        if (leadingTime) {
+          start = parseTranscriptTime(leadingTime[1] || leadingTime[2]);
+          if (start === null || start < lastStart) {
+            throw new Error('Transcript timestamps must use MM:SS or HH:MM:SS in chronological order.');
+          }
+          text = leadingTime[3].trim();
+          lastStart = start;
+        } else if (trailingTime) {
+          speaker = trailingTime[1].trim();
+          start = parseTranscriptTime(trailingTime[2]);
+          if (start === null || start < lastStart) {
+            throw new Error('Transcript timestamps must use MM:SS or HH:MM:SS in chronological order.');
+          }
+          text = trailingTime[3].trim();
+          lastStart = start;
+        }
+
+        if (!speaker) {
+          const labelled = text.match(/^([^:]{1,100}):\s*(.*)$/);
+          if (labelled) {
+            speaker = labelled[1].trim();
+            text = labelled[2].trim();
+          } else if (!leadingTime) {
+            const pipeLabel = text.match(/^([^|]{1,100})\s+\|\s+(.+)$/);
+            if (pipeLabel) {
+              speaker = pipeLabel[1].trim();
+              text = pipeLabel[2].trim();
+            }
+          }
+        }
+
+        if (speaker) {
+          segments.push({speaker, start, end:start, text});
+        } else if (segments.length) {
+          segments[segments.length - 1].text += ` ${text}`;
+        } else {
+          segments.push({speaker:'Speaker 1', start:0, end:0, text});
+        }
+      }
+
+      if (!segments.length || segments.some(segment => !segment.text)) {
+        throw new Error('Paste a transcript containing at least one non-empty line.');
+      }
+      if (segments.some(segment => segment.text.length > 5000)) {
+        throw new Error('A transcript turn is too long. Split it into shorter paragraphs.');
+      }
+      return segments;
+    }
+
+    // Wait for Job helper
+    async function waitForJob(jobId, onProgress) {
+      const startedAt = Date.now();
+      while (true) {
+        const job = await api(`/jobs/${jobId}`);
+        const elapsedSeconds = Math.floor((Date.now() - startedAt) / 1000);
+        if (onProgress) onProgress(job, elapsedSeconds);
+        if (['succeeded', 'failed'].includes(job.status)) return job;
+        await new Promise(r => setTimeout(r, 2000));
+      }
+    }
+
+    // TAB 1: Start Real AgentCall Bot
+    $('startAgentcallBtn').onclick = async () => {
+      try {
+        const meetUrl = $('agentcallUrl').value.trim();
+        if (!meetUrl) throw new Error('Please enter a valid Google Meet or Teams URL.');
+        $('startAgentcallBtn').disabled = true;
+        $('leaveAgentcallBtn').style.display = 'none';
+        $('leaveAgentcallBtn').disabled = true;
+        agentcallLeaveRequested = false;
+        showStatus('Connecting to AgentCall bot service...', 'info');
+
+        const job = await api('/meetings/agentcall', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: $('agentcallTitle').value.trim(),
+            agenda: $('agentcallAgenda').value.trim() || null,
+            meet_url: meetUrl,
+            bot_name: $('agentcallBotName').value.trim() || 'MeetMind Assistant'
+          })
+        });
+
+        setActiveMeetingId(job.meeting_id);
+        transcriptCacheMeetingId = null;
+        transcriptCache = [];
+        await loadHistory();
+        navigateTo('transcript');
+        showStatus('AgentCall session created. Waiting for the bot to join...', 'info');
+        $('sessionStatusBadge').style.display = 'inline-block';
+        $('sessionStatusBadge').textContent = 'AgentCall Connecting';
+
+        // Poll transcript while job runs
+        pollInterval = setInterval(() => refreshMeeting(activeMeetingId), 2000);
+        const completed = await waitForJob(job.id, (j) => {
+          if (agentcallLeaveRequested) {
+            showStatus('Leave requested. Waiting for the bot to leave and finish the transcript...', 'info');
+          } else if (j.progress >= 50) {
+            showStatus('AgentCall has joined. The live timer and transcript are active.', 'ok');
+            $('sessionStatusBadge').textContent = 'AgentCall Active';
+          } else {
+            showStatus('AgentCall bot is joining the meeting...', 'info');
+          }
+        });
+        clearInterval(pollInterval);
+        pollInterval = null;
+        await refreshMeeting(activeMeetingId);
+
+        if (completed.status === 'succeeded') {
+          showStatus('AgentCall has left. The transcript is saved and ready for analysis.', 'ok');
+          $('analyzeBtn').disabled = false;
+        } else {
+          throw new Error(completed.error || 'AgentCall session ended with errors.');
+        }
+      } catch (err) {
+        if (pollInterval) clearInterval(pollInterval);
+        pollInterval = null;
+        showStatus(`AgentCall Error: ${err.message}`, 'error');
+      } finally {
+        agentcallLeaveRequested = false;
+        $('startAgentcallBtn').disabled = false;
+        $('leaveAgentcallBtn').disabled = false;
+      }
+    };
+
+    $('leaveAgentcallBtn').onclick = async () => {
+      if (!activeMeetingId) return;
+      if (!confirm('Ask the AgentCall bot to leave now? The transcript collected so far will be kept.')) return;
+      try {
+        agentcallLeaveRequested = true;
+        $('leaveAgentcallBtn').disabled = true;
+        showStatus('Asking AgentCall to leave. The transcript will be kept for analysis.', 'info');
+        await api(`/meetings/${activeMeetingId}/agentcall/leave`, {method:'POST'});
+        showStatus('Leave requested. Waiting for AgentCall to finalize the transcript...', 'info');
+      } catch (err) {
+        agentcallLeaveRequested = false;
+        $('leaveAgentcallBtn').disabled = false;
+        showStatus(`Could not leave AgentCall: ${err.message}`, 'error');
+      }
+    };
+
+    // TAB 1: Stream Simulated AgentCall Events
+    $('simulateAgentcallBtn').onclick = async () => {
+      try {
+        $('simulateAgentcallBtn').disabled = true;
+        showStatus('Initializing simulated live AgentCall session...', 'info');
+
+        // Create meeting
+        const meeting = await api('/meetings', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: $('agentcallTitle').value.trim() + ' (AgentCall Live Stream)',
+            agenda: $('agentcallAgenda').value.trim() || null,
+            held_at: new Date().toISOString(),
+            source: 'agentcall',
+            participants: []
+          })
+        });
+        setActiveMeetingId(meeting.id);
+        navigateTo('transcript');
+        $('meetingMeta').innerHTML = `<strong>${escapeHtml(meeting.title)}</strong> &bull; ID: <code>${meeting.id}</code>`;
+
+        const events = [
+          { type: 'participant', speaker: 'Organizer', email: 'host@example.com' },
+          { type: 'participant', speaker: 'Teammate A', email: 'teammate-a@example.com' },
+          { type: 'participant', speaker: 'Teammate B', email: 'teammate-b@example.com' },
+          { type: 'transcript', speaker: 'Organizer', start: 0.0, end: 6.5, text: 'Welcome team. Today we need to freeze the architecture milestones and testing sign-offs.' },
+          { type: 'transcript', speaker: 'Teammate A', start: 7.0, end: 14.5, text: 'Can we complete all end-to-end integration tests by this Friday?' },
+          { type: 'transcript', speaker: 'Organizer', start: 15.0, end: 23.5, text: 'Yes, agreed. Teammate A will lead the test execution and report results by Friday.' },
+          { type: 'transcript', speaker: 'Teammate A', start: 24.0, end: 31.0, text: 'Understood. I will also document the backup rollback runbook before Thursday.' },
+          { type: 'transcript', speaker: 'Organizer', start: 31.5, end: 38.0, text: 'Teammate B was unable to attend today, so they will review the security checklist asynchronously.' },
+          { type: 'ended' }
+        ];
+
+        $('liveFeed').innerHTML = '';
+        for (let i = 0; i < events.length; i++) {
+          const ev = events[i];
+          showStatus(`AgentCall streaming event ${i+1}/${events.length}: ${ev.type} ${ev.speaker || ''}...`, 'info');
+          await api(`/meetings/${activeMeetingId}/agentcall/events`, {
+            method: 'POST',
+            body: JSON.stringify(ev)
+          });
+          await refreshMeeting(activeMeetingId);
+          await new Promise(r => setTimeout(r, 650));
+        }
+
+        showStatus('Simulated AgentCall streaming complete! Meeting is ready for AI analysis.', 'ok');
+        $('analyzeBtn').disabled = false;
+      } catch (err) {
+        showStatus(`Simulation Error: ${err.message}`, 'error');
+      } finally {
+        $('simulateAgentcallBtn').disabled = false;
+      }
+    };
+
+    // TAB 2: Create Manual Meeting
+    $('createManualBtn').onclick = async () => {
+      try {
+        const rawParts = $('manualParticipants').value.split(',').map(s => s.trim()).filter(Boolean);
+        const participants = rawParts.map(p => {
+          const match = p.match(/^(.*?)\s*<(.+@.+)>$/);
+          if (match) return { name: match[1].trim(), email: match[2].trim(), attended: true };
+          return { name: p.split('@')[0], email: p.includes('@') ? p : `${p}@example.com`, attended: true };
+        });
+
+        const meeting = await api('/meetings', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: $('manualTitle').value.trim(),
+            agenda: 'Manual transcript session',
+            held_at: new Date().toISOString(),
+            source: 'import',
+            participants
+          })
+        });
+        setActiveMeetingId(meeting.id);
+        showStatus(`Meeting created! ID: ${meeting.id}. You can now upload audio or import transcript.`, 'ok');
+        $('uploadAudioBtn').disabled = false;
+        $('importTranscriptBtn').disabled = false;
+        await refreshMeeting(activeMeetingId);
+      } catch (err) {
+        showStatus(`Error creating meeting: ${err.message}`, 'error');
+      }
+    };
+
+    // TAB 2: Upload Audio
+    $('uploadAudioBtn').onclick = async () => {
+      const file = $('audioFile').files[0];
+      if (!file) { showStatus('Please select an audio file first.', 'error'); return; }
+      if (!activeMeetingId) { showStatus('Create a meeting first.', 'error'); return; }
+
+      const form = new FormData();
+      form.append('file', file);
+      try {
+        $('uploadAudioBtn').disabled = true;
+        showStatus('Uploading audio file...', 'info');
+        const job = await api(`/meetings/${activeMeetingId}/audio`, { method: 'POST', body: form });
+        showStatus(`Audio uploaded! Transcription job ${job.id} running via Groq Whisper...`, 'info');
+
+        const completed = await waitForJob(job.id, (j, elapsedSeconds) => {
+          showStatus(
+            `Transcribing audio with Groq Whisper... Progress: ${j.progress}%. ` +
+            `Elapsed: ${formatDuration(elapsedSeconds)}.`,
+            'info'
+          );
+        });
+        await refreshMeeting(activeMeetingId);
+
+        if (completed.status === 'succeeded') {
+          navigateTo('transcript');
+          showStatus('Audio transcribed successfully! Run meeting intelligence analysis now.', 'ok');
+          $('analyzeBtn').disabled = false;
+        } else {
+          throw new Error(completed.error || 'Transcription failed.');
+        }
+      } catch (err) {
+        showStatus(`Audio Transcription Error: ${err.message}`, 'error');
+      } finally {
+        $('uploadAudioBtn').disabled = false;
+      }
+    };
+
+    // TAB 2: Import Transcript Text
+    $('importTranscriptBtn').onclick = async () => {
+      if (!activeMeetingId) { showStatus('Create a meeting first.', 'error'); return; }
+      try {
+        const segments = parseManualTranscript($('manualTranscriptText').value);
+
+        await api(`/meetings/${activeMeetingId}/transcript`, {
+          method: 'POST',
+          body: JSON.stringify({ segments })
+        });
+        await loadTranscriptSegments(activeMeetingId, true);
+        showStatus('Transcript successfully imported! Ready for AI analysis.', 'ok');
+        await refreshMeeting(activeMeetingId);
+        $('analyzeBtn').disabled = false;
+        navigateTo('transcript');
+      } catch (err) {
+        showStatus(`Import Error: ${err.message}`, 'error');
+      }
+    };
+
+    // Step 2: Run Analysis (LangGraph + Multi-Agent)
+    $('analyzeBtn').onclick = async () => {
+      if (!activeMeetingId) return;
+      try {
+        $('analyzeBtn').disabled = true;
+        showStatus('Running LangGraph Extraction & Multi-Agent Planning (Gemini/Groq)...', 'info');
+        const job = await api(`/meetings/${activeMeetingId}/analyze`, { method: 'POST' });
+        showStatus(`Analysis job ${job.id} queued...`, 'info');
+
+        const completed = await waitForJob(job.id, (j, elapsedSeconds) => {
+          showStatus(
+            `Processing meeting intelligence... Progress: ${j.progress}%. ` +
+            `Elapsed: ${formatDuration(elapsedSeconds)}.`,
+            'info'
+          );
+        });
+
+        if (completed.status === 'succeeded') {
+          await loadKnowledge();
+          await loadDrafts();
+          $('generateDraftsBtn').disabled = false;
+          navigateTo('insights');
+          showStatus('Analysis complete. Meeting intelligence and personalized follow-up drafts are ready to review.', 'ok');
+        } else {
+          throw new Error(completed.error || 'Analysis failed.');
+        }
+      } catch (err) {
+        showStatus(`Analysis Error: ${err.message}`, 'error');
+      } finally {
+        $('analyzeBtn').disabled = false;
+      }
+    };
+
+    // Load Structured Knowledge
+    async function loadKnowledge() {
+      const data = await api(`/meetings/${activeMeetingId}/knowledge`);
+      const kArea = $('knowledgeArea');
+
+      const section = (title, items, render) => `
+        <h3>${title} (${items.length})</h3>
+        ${items.length ? items.map(render).join('') : '<div class="muted">None detected</div>'}
+      `;
+
+      kArea.innerHTML = `
+        <div class="metric-grid">
+          <div class="metric"><strong>${data.topics.length}</strong><span>Topics</span></div>
+          <div class="metric"><strong>${data.decisions.length}</strong><span>Decisions</span></div>
+          <div class="metric"><strong>${data.action_items.length}</strong><span>Actions</span></div>
+          <div class="metric"><strong>${data.questions.length}</strong><span>Questions</span></div>
+        </div>
+
+        ${data.overview ? `<h3>Executive Overview</h3><p style="background:#f8fafc; padding:12px; border-radius:10px; border:1px solid #e2e8f0; font-size:14px;">${escapeHtml(data.overview)}</p>` : ''}
+
+        ${data.takeaways && data.takeaways.length ? `<h3>Key Takeaways</h3><div style="margin-bottom:12px;">${data.takeaways.map(t => `<span class="pill">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+
+        ${section('Decisions', data.decisions, d => `
+          <div class="item">
+            <strong>${escapeHtml(d.text)}</strong>
+            <span class="muted">${d.topic ? 'Topic: ' + escapeHtml(d.topic) : ''} ${d.affects && d.affects.length ? '&bull; Affects: ' + d.affects.map(escapeHtml).join(', ') : ''}</span>
+          </div>
+        `)}
+
+        ${section('Action Items', data.action_items, a => `
+          <div class="item">
+            <strong>${escapeHtml(a.task)}</strong>
+            <span class="muted">Assignee: <strong>${escapeHtml(a.assignee || 'Unassigned')}</strong> &bull; Deadline: ${escapeHtml(a.deadline_text || 'None specified')} &bull; Status: <span class="pill">${a.status}</span></span>
+          </div>
+        `)}
+
+        ${section('Questions & Answers', data.questions, q => `
+          <div class="item">
+            <strong>Q: ${escapeHtml(q.question)}</strong>
+            <span class="muted">Asked by: ${escapeHtml(q.asked_by || 'Unknown')} &bull; Status: ${q.status}</span>
+            ${q.answer ? `<div style="margin-top:4px; color:#065f46; font-size:13px;">A: ${escapeHtml(q.answer)} (by ${escapeHtml(q.answered_by || 'Unknown')})</div>` : ''}
+          </div>
+        `)}
+      `;
+    }
+
+    // Step 3: Generate Personalized Drafts
+    $('generateDraftsBtn').onclick = async () => {
+      if (!activeMeetingId) return;
+      try {
+        $('generateDraftsBtn').disabled = true;
+        showStatus('Generating personalized email drafts for each participant...', 'info');
+        await api(`/meetings/${activeMeetingId}/emails/generate`, { method: 'POST' });
+        await loadDrafts();
+        showStatus('Personalized drafts generated! Review, edit, and approve them below.', 'ok');
+      } catch (err) {
+        showStatus(`Draft Generation Error: ${err.message}`, 'error');
+      } finally {
+        $('generateDraftsBtn').disabled = false;
+      }
+    };
+
+    // Load and Render Drafts
+    async function loadDrafts() {
+      const drafts = await api(`/meetings/${activeMeetingId}/emails`);
+      const draftsArea = $('draftsArea');
+      if (!drafts || drafts.length === 0) {
+        draftsArea.innerHTML = '<div class="empty">No participant drafts found. Add participants with email addresses, then regenerate drafts.</div>';
+        return;
+      }
+
+      draftsArea.innerHTML = drafts.map(d => `
+        <div class="draft ${d.approved_at ? 'approved' : ''}" data-id="${d.id}">
+          <div class="draft-header">
+            <span class="draft-badge ${d.kind === 'present' ? 'present' : 'absent'}">
+              ${d.kind === 'present' ? '✓ Attendee Follow-up' : '○ Absentee Catch-up'}
+            </span>
+            <span class="muted" style="font-size:12px;">
+              ${d.status === 'sent' ? 'Submitted to Gmail' : d.approved_at ? 'Approved' : 'Pending Review'}
+            </span>
+          </div>
+
+          <label>Subject</label>
+          <input class="subject-input" value="${escapeHtml(d.subject)}" ${d.status === 'sent' ? 'readonly' : ''}>
+
+          <label>Email Body</label>
+          <textarea class="body-input" ${d.status === 'sent' ? 'readonly' : ''}>${escapeHtml(d.body_text)}</textarea>
+
+          <div class="actions">
+            ${d.status === 'sent'
+              ? '<span class="muted">Gmail accepted this email. Inbox delivery depends on the recipient provider.</span>'
+              : '<button class="primary save-btn">Save & Approve</button><button class="secondary unapprove-btn">Save Without Approval</button>'}
+            ${d.approved_at && d.status !== 'sent' ? '<button class="warn send-btn">🚀 Send Live Email</button>' : ''}
+          </div>
+        </div>
+      `).join('');
+
+      draftsArea.querySelectorAll('.save-btn').forEach(btn => btn.onclick = () => updateDraft(btn, true));
+      draftsArea.querySelectorAll('.unapprove-btn').forEach(btn => btn.onclick = () => updateDraft(btn, false));
+      draftsArea.querySelectorAll('.send-btn').forEach(btn => btn.onclick = () => sendDraft(btn));
+    }
+
+    async function updateDraft(btn, approved) {
+      const card = btn.closest('.draft');
+      const draftId = card.dataset.id;
+      try {
+        await api(`/meetings/${activeMeetingId}/emails/${draftId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            subject: card.querySelector('.subject-input').value,
+            body_text: card.querySelector('.body-input').value,
+            approved
+          })
+        });
+        await loadDrafts();
+        showStatus(approved ? 'Draft approved! Ready for optional dispatch.' : 'Draft saved without approval.', 'ok');
+      } catch (err) {
+        showStatus(`Error saving draft: ${err.message}`, 'error');
+      }
+    }
+
+    async function sendDraft(btn) {
+      const card = btn.closest('.draft');
+      const draftId = card.dataset.id;
+      if (!confirm('Dispatch this approved email using the server provider?')) return;
+      try {
+        showStatus('Sending approved email...', 'info');
+        await api(`/meetings/${activeMeetingId}/emails/${draftId}/send`, { method: 'POST' });
+        await loadDrafts();
+        showStatus('Email submitted to Gmail. Check the sender\'s Sent folder and the recipient\'s Spam folder if it does not appear.', 'ok');
+      } catch (err) {
+        showStatus(`Email send failed: ${err.message}`, 'error');
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+      }[c]));
+    }
+
+    async function restoreWorkspace() {
+      await loadHistory();
+      if (!meetingHistoryItems.length) return;
+      if (!meetingHistoryItems.some(meeting => meeting.id === activeMeetingId)) {
+        setActiveMeetingId(meetingHistoryItems[0].id);
+      }
+      $('meetingHistory').value = activeMeetingId;
+      await refreshMeeting(activeMeetingId);
+      const selectedMeeting = meetingHistoryItems.find(
+        meeting => meeting.id === activeMeetingId
+      );
+      if (selectedMeeting && ['ANALYZED', 'NOTIFIED'].includes(selectedMeeting.status)) {
+        await loadKnowledge();
+      } else {
+        $('knowledgeArea').textContent = 'Analysis results will appear here after this meeting is analyzed.';
+      }
+      await loadDrafts();
+    }
+
+    if (hasAuthSession()) {
+      restoreWorkspace().catch(err => {
+        console.error('Could not restore the selected meeting:', err);
+        showStatus(`Could not restore the workspace: ${err.message}`, 'error');
+      });
+      if (activeRoute === 'participants') {
+        loadParticipantDirectory().catch(err => {
+          showStatus(`Could not load participants: ${err.message}`, 'error');
+        });
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "segments": [
+    {
+      "idx": 0,
+      "speaker": "Alex",
+      "start": 0.0,
+      "end": 4.0,
+      "text": "We need to finalize the database migration plan."
+    },
+    {
+      "idx": 1,
+      "speaker": "Jordan",
+      "start": 4.1,
+      "end": 8.0,
+      "text": "Should we use PostgreSQL for the production database?"
+    },
+    {
+      "idx": 2,
+      "speaker": "Alex",
+      "start": 8.1,
+      "end": 12.0,
+      "text": "Yes, we decided to use PostgreSQL. Jordan will configure it by Friday."
+    }
+  ]
+}

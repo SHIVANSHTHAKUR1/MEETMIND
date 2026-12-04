@@ -1,0 +1,64 @@
+# Environment files and local secrets
+.env
+.env.*
+.envrc
+secrets/
+*.secret
+*.secrets
+*.token
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+credentials.json
+*credentials*.json
+oauth*.json
+token.json
+id_rsa
+id_ed25519
+
+# Local Python environments and caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.uv-cache/
+.coverage
+htmlcov/
+
+# Local application data and databases
+data/*
+!data/.gitkeep
+*.db
+*.sqlite
+*.sqlite3
+/meeting_transcript_60min.json
+/meeting_transcript_60min_answer_key.json
+
+# Build and package artifacts
+dist/
+build/
+*.egg-info/
+
+# Logs, temporary files, and editor/OS artifacts
+*.log
+*.tmp
+*.bak
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Personal scratch notes and generated Markdown.
+# Keep project documentation (for example README.md and ARCHITECTURE.md) tracked.
+*_draft.md
+*.draft.md
+*_notes.md
+*.notes.md
+*.generated.md
+*-generated.md
